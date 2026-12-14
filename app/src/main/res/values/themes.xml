@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Kakeibo" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#6D4C41</item>
+        <item name="android:colorPrimaryDark">#4E342E</item>
+        <item name="android:colorAccent">#D7CCC8</item>
+    </style>
+</resources>
