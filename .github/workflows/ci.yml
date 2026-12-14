@@ -54,6 +54,8 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-boot-anim
           script: ./gradlew :app:connectedDebugAndroidTest
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
 
       - name: Upload unit test reports
         if: always()
