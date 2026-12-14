@@ -1,0 +1,21 @@
+# Local settings / IDE
+local.properties
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Build outputs
+build/
+.gradle/
+.cxx/
+
+# Signing / keystore
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+*.p12
+
+# OS
+.DS_Store
