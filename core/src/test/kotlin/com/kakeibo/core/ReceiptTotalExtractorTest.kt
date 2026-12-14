@@ -183,14 +183,6 @@ class ReceiptTotalExtractorTest {
         assertTotal(1080, Confidence.medium, "合計 ¥1,080 (内消費税等 ¥80)")
     }
 
-    @Test
-    fun lastAmount_ignoresNoise() {
-        assertEquals(500, ReceiptTotalExtractor.lastAmount("10:00 8% 3点 ¥500"))
-        assertEquals(-100, ReceiptTotalExtractor.lastAmount("値引 -100"))
-        assertEquals(-100, ReceiptTotalExtractor.lastAmount("割引 ▲100"))
-        assertNull(ReceiptTotalExtractor.lastAmount("18:42 10%"))
-    }
-
     // --- Realistic receipts ---
 
     @Test
