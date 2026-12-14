@@ -1,7 +1,5 @@
 package com.kakeibo.core
 
-import java.text.Normalizer
-
 /** Where the extracted total came from. */
 enum class TotalSource {
     /** A preferred total label: 合計, お買上(計), 御買上, ご請求額, TOTAL. */
@@ -53,8 +51,6 @@ data class ReceiptTotal(
  */
 object ReceiptTotalExtractor {
 
-    private const val NOISE_UNITS = "%点個コ品年月時"
-
     private val totalLabelRegex =
         Regex("""合計|お買い?上げ?計?|御買い?上げ?計?|ご請求金?額|(?<![A-Za-z])TOTAL(?![A-Za-z])""", RegexOption.IGNORE_CASE)
     private val subtotalLabelRegex = Regex("""小計|SUB\s*-?\s*TOTAL""", RegexOption.IGNORE_CASE)
@@ -70,17 +66,6 @@ object ReceiptTotalExtractor {
     /** Text after a label that starts a different field on the same line: (内消費税等 80). */
     private val trailingNoteRegex = Regex("""[(\[]\s*(?:内|外|消費税|税)|内税|内消費税|外税|消費税|税額""")
 
-    private val noiseRegexes = listOf(
-        Regex("""\d{1,2}:\d{2}(?::\d{2})?"""), // 18:42, 18:42:05
-        Regex("""\d{1,2}\s*時\s*\d{1,2}\s*分"""), // 18時42分
-        Regex("""\d{2,4}[/.-]\d{1,2}[/.-]\d{1,2}"""), // 2026/11/03
-        Regex("""\d+\s*年\s*\d+\s*月\s*\d+\s*日|\d+\s*月\s*\d+\s*日"""), // 2026年11月3日
-        Regex("""\d+(?:\.\d+)?\s*%"""), // 8%, 10 %
-        Regex("""\d+\s*(?:点|個|コ|品)"""), // 3点
-    )
-
-    private val amountRegex = Regex("""(?<![\w.,])([-−▲△]\s*)?¥?\s*(\d{1,3}(?:,\d{3})+|\d+)(?![\d,])""")
-
     private class Line(val text: String, val excluded: Boolean)
 
     /**
@@ -88,7 +73,7 @@ object ReceiptTotalExtractor {
      * check; leave empty when items are not available.
      */
     fun extract(text: String, itemPrices: List<Int> = emptyList()): ReceiptTotal {
-        val lines = TextNormalizer.normalize(maskNoise(text)).split("\n")
+        val lines = TextNormalizer.normalize(ReceiptAmounts.maskNoise(text)).split("\n")
             .map { Line(it, excludedRegex.containsMatchIn(it)) }
 
         val subtotal = lines.indices.firstNotNullOfOrNull { labelledAmount(lines, it, subtotalLabelRegex) }
@@ -96,7 +81,7 @@ object ReceiptTotalExtractor {
         val change = lastAmountOnLabelled(lines, changeRegex)
         val externalTaxes = lines
             .filter { externalTaxRegex.containsMatchIn(it.text) && !it.text.contains("対象") }
-            .mapNotNull { lastAmount(it.text) }
+            .mapNotNull { ReceiptAmounts.lastAmount(it.text) }
         val externalTax = if (externalTaxes.isEmpty()) null else externalTaxes.sum()
 
         fun checksFor(total: Int): Set<TotalCheck> = buildSet {
@@ -152,7 +137,7 @@ object ReceiptTotalExtractor {
 
         val rest = line.text.substring(match.range.last + 1)
         val restUntilNote = trailingNoteRegex.find(rest)?.let { rest.substring(0, it.range.first) } ?: rest
-        lastAmount(restUntilNote)?.let { return it }
+        ReceiptAmounts.lastAmount(restUntilNote)?.let { return it }
 
         val next = lines.getOrNull(index + 1) ?: return null
         if (next.excluded ||
@@ -162,37 +147,12 @@ object ReceiptTotalExtractor {
         ) {
             return null
         }
-        return lastAmount(next.text)
+        return ReceiptAmounts.lastAmount(next.text)
     }
 
     private fun lastAmountOnLabelled(lines: List<Line>, label: Regex): Int? =
         lines.lastOrNull { label.containsMatchIn(it.text) }?.let { line ->
             val match = label.find(line.text) ?: return@let null
-            lastAmount(line.text.substring(match.range.last + 1))
+            ReceiptAmounts.lastAmount(line.text.substring(match.range.last + 1))
         }
-
-    /**
-     * Replaces times, dates, percentages and counts with non-digit markers *before*
-     * [TextNormalizer] runs, so its digit-space collapsing can't glue them onto an amount
-     * (`¥1,100 10%` would otherwise become `¥1,10010%`). `%` and the count unit are kept so
-     * `8%対象` and `点数` exclusions still match.
-     */
-    private fun maskNoise(text: String): String =
-        text.split("\n").joinToString("\n") { raw ->
-            var line = Normalizer.normalize(raw, Normalizer.Form.NFKC)
-            for (noise in noiseRegexes) {
-                // Keep only the first unit character (%, 点, 年, 時…) behind a non-digit marker.
-                line = line.replace(noise) { m -> " |" + m.value.firstOrNull { it in NOISE_UNITS }?.toString().orEmpty() + " " }
-            }
-            line
-        }
-
-    /** Last yen amount in [text], ignoring times, dates, percentages and counts. */
-    internal fun lastAmount(text: String): Int? {
-        var cleaned = text
-        for (noise in noiseRegexes) cleaned = cleaned.replace(noise, " ")
-        val match = amountRegex.findAll(cleaned).lastOrNull() ?: return null
-        val value = match.groupValues[2].replace(",", "").toIntOrNull() ?: return null
-        return if (match.groupValues[1].isNotEmpty()) -value else value
-    }
 }
