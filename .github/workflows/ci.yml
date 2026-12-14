@@ -40,7 +40,7 @@ jobs:
         run: ./gradlew lintDebug
 
       - name: Assemble debug APK
-        run: ./gradlew :app:assembleDebug
+        run: ./gradlew :app:assembleDebug --stacktrace
 
       - name: Install emulator system dependencies
         run: sudo apt-get update && sudo apt-get install -y libpulse0
