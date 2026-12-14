@@ -43,7 +43,7 @@ jobs:
         run: ./gradlew :app:assembleDebug --stacktrace
 
       - name: Install emulator system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libpulse0
+        run: sudo apt-get update && sudo apt-get install -y libpulse0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0
 
       - name: Run emulator smoke tests
         uses: reactivecircus/android-emulator-runner@v2
