@@ -42,6 +42,9 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug
 
+      - name: Install emulator system dependencies
+        run: sudo apt-get update && sudo apt-get install -y libpulse0
+
       - name: Run emulator smoke tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
